@@ -1,0 +1,786 @@
+
+-- GHOST SNIPER
+-- English UI
+-- Auto Buy + Anchored integrated
+
+local Players = game:GetService("Players")
+local UserInputService = game:GetService("UserInputService")
+local RunService = game:GetService("RunService")
+local Workspace = game:GetService("Workspace")
+local ProximityPromptService = game:GetService("ProximityPromptService")
+
+local Player = Players.LocalPlayer
+local PlayerGui = Player:WaitForChild("PlayerGui")
+
+local OldGui = PlayerGui:FindFirstChild("GhostSniper")
+if OldGui then
+    OldGui:Destroy()
+end
+
+local Gui = Instance.new("ScreenGui")
+Gui.Name = "GhostSniper"
+Gui.ResetOnSpawn = false
+Gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+Gui.Parent = PlayerGui
+
+local Colors = {
+    Background = Color3.fromRGB(13, 9, 12),
+    Button = Color3.fromRGB(35, 14, 19),
+    Red = Color3.fromRGB(174, 28, 48),
+    Border = Color3.fromRGB(112, 31, 48),
+    White = Color3.fromRGB(225, 215, 218),
+    Muted = Color3.fromRGB(145, 125, 132),
+    Green = Color3.fromRGB(65, 190, 105),
+    Yellow = Color3.fromRGB(255, 180, 55)
+}
+
+local function Create(class, properties, parent)
+    local object = Instance.new(class)
+
+    for property, value in pairs(properties) do
+        object[property] = value
+    end
+
+    object.Parent = parent
+    return object
+end
+
+local function AddCorner(object, radius)
+    local corner = Instance.new("UICorner")
+    corner.CornerRadius = UDim.new(0, radius or 10)
+    corner.Parent = object
+end
+
+local function AddBorder(object)
+    local stroke = Instance.new("UIStroke")
+    stroke.Color = Colors.Border
+    stroke.Thickness = 1.5
+    stroke.Parent = object
+end
+
+local Main = Create("Frame", {
+    Name = "Main",
+    Size = UDim2.fromOffset(300, 350),
+    Position = UDim2.new(0.5, -150, 0.5, -175),
+    BackgroundColor3 = Colors.Background,
+    BorderSizePixel = 0
+}, Gui)
+
+AddCorner(Main, 15)
+AddBorder(Main)
+
+local Header = Create("Frame", {
+    Name = "Header",
+    Size = UDim2.new(1, 0, 0, 55),
+    BackgroundTransparency = 1
+}, Main)
+
+local Title = Create("TextLabel", {
+    Size = UDim2.new(1, -115, 1, 0),
+    Position = UDim2.fromOffset(12, 0),
+    BackgroundTransparency = 1,
+    Text = "GHOST SNIPER ●",
+    TextColor3 = Color3.fromRGB(255, 25, 35),
+    Font = Enum.Font.GothamBlack,
+    TextSize = 17,
+    TextXAlignment = Enum.TextXAlignment.Left
+}, Header)
+
+local LockButton = Create("TextButton", {
+    Size = UDim2.fromOffset(38, 32),
+    Position = UDim2.new(1, -84, 0, 11),
+    BackgroundColor3 = Colors.Button,
+    Text = "🔓",
+    TextColor3 = Colors.Yellow,
+    TextSize = 17,
+    AutoButtonColor = false
+}, Header)
+
+AddCorner(LockButton, 8)
+AddBorder(LockButton)
+
+local MinimizeButton = Create("TextButton", {
+    Size = UDim2.fromOffset(38, 32),
+    Position = UDim2.new(1, -42, 0, 11),
+    BackgroundColor3 = Colors.Button,
+    Text = "−",
+    TextColor3 = Colors.Red,
+    Font = Enum.Font.GothamBold,
+    TextSize = 20,
+    AutoButtonColor = false
+}, Header)
+
+AddCorner(MinimizeButton, 8)
+AddBorder(MinimizeButton)
+
+local Tabs = Create("Frame", {
+    Position = UDim2.fromOffset(10, 58),
+    Size = UDim2.new(1, -20, 0, 40),
+    BackgroundTransparency = 1
+}, Main)
+
+Create("UIListLayout", {
+    FillDirection = Enum.FillDirection.Horizontal,
+    Padding = UDim.new(0, 7),
+    SortOrder = Enum.SortOrder.LayoutOrder
+}, Tabs)
+
+local Pages = {}
+
+local function CreatePage(name)
+    local page = Create("Frame", {
+        Name = name,
+        Position = UDim2.fromOffset(10, 108),
+        Size = UDim2.new(1, -20, 1, -118),
+        BackgroundTransparency = 1,
+        Visible = false
+    }, Main)
+
+    Pages[name] = page
+    return page
+end
+
+local MainPage = CreatePage("Main")
+local HelpPage = CreatePage("Help")
+local LogsPage = CreatePage("Logs")
+
+local function CreateTab(name, order)
+    local button = Create("TextButton", {
+        Size = UDim2.new(1/3, -5, 1, 0),
+        BackgroundColor3 = Colors.Button,
+        Text = name,
+        TextColor3 = Colors.Muted,
+        Font = Enum.Font.Gotham,
+        TextSize = 13,
+        LayoutOrder = order,
+        AutoButtonColor = false
+    }, Tabs)
+
+    AddCorner(button, 9)
+    AddBorder(button)
+
+    return button
+end
+
+local MainTab = CreateTab("Main", 1)
+local HelpTab = CreateTab("Help", 2)
+local LogsTab = CreateTab("Logs", 3)
+
+local function ShowPage(name)
+    for pageName, page in pairs(Pages) do
+        page.Visible = pageName == name
+    end
+
+    MainTab.BackgroundColor3 = name == "Main" and Colors.Red or Colors.Button
+    HelpTab.BackgroundColor3 = name == "Help" and Colors.Red or Colors.Button
+    LogsTab.BackgroundColor3 = name == "Logs" and Colors.Red or Colors.Button
+
+    MainTab.TextColor3 = name == "Main" and Colors.White or Colors.Muted
+    HelpTab.TextColor3 = name == "Help" and Colors.White or Colors.Muted
+    LogsTab.TextColor3 = name == "Logs" and Colors.White or Colors.Muted
+end
+
+MainTab.Activated:Connect(function()
+    ShowPage("Main")
+end)
+
+HelpTab.Activated:Connect(function()
+    ShowPage("Help")
+end)
+
+LogsTab.Activated:Connect(function()
+    ShowPage("Logs")
+end)
+
+local States = {}
+local LogsText
+
+local function AddLog(message)
+    local timestamp = os.date("%H:%M:%S")
+    local entry = "[" .. timestamp .. "] " .. message
+
+    if LogsText then
+        LogsText.Text = entry .. "\n" .. LogsText.Text
+    end
+end
+
+-- =====================================================
+-- AUTO BUY FUNCTION
+-- Based on the Auto Buy section of Weekly
+-- =====================================================
+
+local AB = {
+    on = false,
+    models = {},
+    connections = {},
+    lastPrompt = nil,
+    lastAt = 0,
+    count = 0,
+    accumulator = 0
+}
+
+local function ABTrack(instance)
+    if instance:IsA("Model")
+        and instance:GetAttribute("Index") ~= nil then
+        AB.models[instance] = true
+    end
+end
+
+local function ABFindPrompt(model)
+    local part = model.PrimaryPart
+        or model:FindFirstChildWhichIsA("BasePart")
+
+    if not part then
+        return nil
+    end
+
+    for _, object in ipairs(part:GetDescendants()) do
+        if object:IsA("ProximityPrompt")
+            and object.Enabled
+            and object.ActionText == "Purchase" then
+
+            return object, part
+        end
+    end
+
+    return nil
+end
+
+local function ABNearest()
+    local character = Player.Character
+    local root = character
+        and character:FindFirstChild("HumanoidRootPart")
+
+    if not root then
+        return nil
+    end
+
+    local bestModel
+    local bestPrompt
+    local bestDistance = math.huge
+
+    for model in pairs(AB.models) do
+        if model.Parent then
+            local prompt, part = ABFindPrompt(model)
+
+            if prompt and part then
+                local distance =
+                    (part.Position - root.Position).Magnitude
+
+                if distance < bestDistance then
+                    bestModel = model
+                    bestPrompt = prompt
+                    bestDistance = distance
+                end
+            end
+        else
+            AB.models[model] = nil
+        end
+    end
+
+    return bestModel, bestPrompt, bestDistance
+end
+
+local function ABBuy(prompt)
+    if not prompt or not prompt.Parent or not prompt.Enabled then
+        return false
+    end
+
+    if type(fireproximityprompt) == "function" then
+        local success = pcall(fireproximityprompt, prompt)
+
+        if success then
+            return true
+        end
+    end
+
+    local success = pcall(function()
+        prompt:InputHoldBegin()
+        prompt:InputHoldEnd()
+    end)
+
+    return success
+end
+
+local function ABTryBuy(model, prompt)
+    if not AB.on or not prompt then
+        return
+    end
+
+    local now = os.clock()
+
+    if prompt == AB.lastPrompt
+        and now - AB.lastAt < 0.35 then
+        return
+    end
+
+    AB.lastPrompt = prompt
+    AB.lastAt = now
+
+    if ABBuy(prompt) then
+        AB.count = AB.count + 1
+        AddLog("Auto Buy activated - " .. AB.count .. " attempts")
+    end
+end
+
+local function ABStop()
+    AB.on = false
+
+    for _, connection in ipairs(AB.connections) do
+        connection:Disconnect()
+    end
+
+    AB.connections = {}
+    AB.models = {}
+    AB.lastPrompt = nil
+
+    AddLog("Auto Buy turned OFF")
+end
+
+local function ABStart()
+    if AB.on then
+        return
+    end
+
+    AB.on = true
+    AB.models = {}
+    AB.accumulator = 0
+
+    for _, object in ipairs(Workspace:GetChildren()) do
+        ABTrack(object)
+    end
+
+    AB.connections[#AB.connections + 1] =
+        Workspace.ChildAdded:Connect(ABTrack)
+
+    AB.connections[#AB.connections + 1] =
+        RunService.Heartbeat:Connect(function(dt)
+            if not AB.on then
+                return
+            end
+
+            local model, prompt, distance = ABNearest()
+
+            if prompt and distance then
+                local maxDistance =
+                    (prompt.MaxActivationDistance or 10) + 2
+
+                if distance <= maxDistance then
+                    ABTryBuy(model, prompt)
+                end
+            end
+
+            AB.accumulator = AB.accumulator + dt
+
+            if AB.accumulator >= 0.2 then
+                AB.accumulator = 0
+            end
+        end)
+
+    AB.connections[#AB.connections + 1] =
+        ProximityPromptService.PromptShown:Connect(function(prompt)
+            if not AB.on then
+                return
+            end
+
+            if prompt.ActionText ~= "Purchase" then
+                return
+            end
+
+            local model =
+                prompt:FindFirstAncestorWhichIsA("Model")
+
+            if model and model:GetAttribute("Index") ~= nil then
+                ABTryBuy(model, prompt)
+            end
+        end)
+
+    AddLog("Auto Buy turned ON")
+end
+
+-- =====================================================
+-- ANCHORED FUNCTION
+-- Based on the Anchored section of Weekly
+-- =====================================================
+
+local AnchorEnabled = false
+local AnchorConnection = nil
+
+local function AnchorCharacterParts()
+    local character = Player.Character
+
+    if not character then
+        return
+    end
+
+    for _, part in ipairs(character:GetDescendants()) do
+        if part:IsA("BasePart") then
+            part.Anchored = true
+        end
+    end
+end
+
+local function StartAnchor()
+    if AnchorConnection then
+        AnchorConnection:Disconnect()
+    end
+
+    AnchorEnabled = true
+
+    AnchorConnection = RunService.Heartbeat:Connect(function()
+        if not AnchorEnabled then
+            return
+        end
+
+        AnchorCharacterParts()
+    end)
+
+    AddLog("Anchored turned ON")
+end
+
+local function StopAnchor()
+    AnchorEnabled = false
+
+    if AnchorConnection then
+        AnchorConnection:Disconnect()
+        AnchorConnection = nil
+    end
+
+    local character = Player.Character
+
+    if character then
+        for _, part in ipairs(character:GetDescendants()) do
+            if part:IsA("BasePart") then
+                part.Anchored = false
+            end
+        end
+    end
+
+    AddLog("Anchored turned OFF")
+end
+
+Player.CharacterAdded:Connect(function()
+    task.wait(0.3)
+
+    if AnchorEnabled then
+        AnchorCharacterParts()
+    end
+end)
+
+-- =====================================================
+-- TOGGLE SYSTEM
+-- =====================================================
+
+local function CreateToggle(parent, name, y, defaultState, callback)
+    local button = Create("TextButton", {
+        Name = name:gsub("%s+", "") .. "Button",
+        Size = UDim2.new(1, 0, 0, 43),
+        Position = UDim2.fromOffset(0, y),
+        BackgroundColor3 = Colors.Button,
+        Text = "",
+        AutoButtonColor = false
+    }, parent)
+
+    AddCorner(button, 10)
+    AddBorder(button)
+
+    local enabled = defaultState or false
+    States[name] = enabled
+
+    local label = Create("TextLabel", {
+        Size = UDim2.new(1, -20, 1, 0),
+        Position = UDim2.fromOffset(12, 0),
+        BackgroundTransparency = 1,
+        Text = name .. " [OFF]",
+        TextColor3 = Colors.White,
+        Font = Enum.Font.Gotham,
+        TextSize = 13,
+        TextXAlignment = Enum.TextXAlignment.Center
+    }, button)
+
+    local function Update()
+        States[name] = enabled
+
+        label.Text = name .. " [" .. (enabled and "ON" or "OFF") .. "]"
+        label.TextColor3 = enabled and Colors.Green or Colors.White
+    end
+
+    local function SetState(value)
+        if enabled == value then
+            return
+        end
+
+        enabled = value
+        Update()
+
+        if callback then
+            local success, err = pcall(callback, enabled)
+
+            if not success then
+                AddLog(name .. " error: " .. tostring(err))
+            end
+        end
+
+        AddLog(name .. " turned " .. (enabled and "ON" or "OFF"))
+    end
+
+    button.Activated:Connect(function()
+        SetState(not enabled)
+    end)
+
+    Update()
+
+    return {
+        Button = button,
+        SetState = SetState,
+        GetState = function()
+            return enabled
+        end
+    }
+end
+
+local function CreateAction(parent, name, y)
+    local button = Create("TextButton", {
+        Name = name:gsub("%s+", "") .. "Button",
+        Size = UDim2.new(1, 0, 0, 43),
+        Position = UDim2.fromOffset(0, y),
+        BackgroundColor3 = Colors.Button,
+        Text = name,
+        TextColor3 = Colors.White,
+        Font = Enum.Font.Gotham,
+        TextSize = 13,
+        AutoButtonColor = false
+    }, parent)
+
+    AddCorner(button, 10)
+    AddBorder(button)
+
+    return button
+end
+
+-- =====================================================
+-- MAIN PAGE
+-- =====================================================
+
+local StartToggle = CreateToggle(MainPage, "Start", 0, false)
+local AutoStartToggle = CreateToggle(MainPage, "Auto Start", 48, true)
+local SpamSubmitToggle = CreateToggle(MainPage, "Spam Submit", 96, true)
+
+local CodeFrame = Create("Frame", {
+    Size = UDim2.new(1, 0, 0, 43),
+    Position = UDim2.fromOffset(0, 144),
+    BackgroundColor3 = Colors.Button
+}, MainPage)
+
+AddCorner(CodeFrame, 10)
+AddBorder(CodeFrame)
+
+Create("TextLabel", {
+    Size = UDim2.new(1, -65, 1, 0),
+    Position = UDim2.fromOffset(12, 0),
+    BackgroundTransparency = 1,
+    Text = "Submit Code After",
+    TextColor3 = Colors.White,
+    Font = Enum.Font.Gotham,
+    TextSize = 11,
+    TextXAlignment = Enum.TextXAlignment.Left
+}, CodeFrame)
+
+local CodeBox = Create("TextBox", {
+    Size = UDim2.fromOffset(43, 28),
+    Position = UDim2.new(1, -52, 0.5, -14),
+    BackgroundColor3 = Colors.Background,
+    Text = "4",
+    TextColor3 = Colors.Red,
+    Font = Enum.Font.GothamBold,
+    TextSize = 12,
+    ClearTextOnFocus = false
+}, CodeFrame)
+
+AddCorner(CodeBox, 7)
+AddBorder(CodeBox)
+
+local DiscordButton = CreateAction(MainPage, "Copy Discord", 192)
+-- Visual only: no link and no action.
+
+-- =====================================================
+-- HELP PAGE
+-- =====================================================
+
+local AutoBuyToggle = CreateToggle(
+    HelpPage,
+    "Auto Buy",
+    0,
+    false,
+    function(enabled)
+        if enabled then
+            ABStart()
+        else
+            ABStop()
+        end
+    end
+)
+
+local AnchoredToggle = CreateToggle(
+    HelpPage,
+    "Anchored",
+    48,
+    false,
+    function(enabled)
+        if enabled then
+            StartAnchor()
+        else
+            StopAnchor()
+        end
+    end
+)
+
+local KeyHelperToggle = CreateToggle(HelpPage, "Key Helper", 96, false)
+
+Create("TextLabel", {
+    Size = UDim2.new(1, 0, 0, 35),
+    Position = UDim2.fromOffset(0, 148),
+    BackgroundTransparency = 1,
+    Text = "Press Q for Auto Buy and E for Anchored",
+    TextColor3 = Colors.White,
+    Font = Enum.Font.GothamBold,
+    TextSize = 10,
+    TextWrapped = true
+}, HelpPage)
+
+-- =====================================================
+-- LOGS PAGE
+-- =====================================================
+
+LogsText = Create("TextLabel", {
+    Size = UDim2.new(1, 0, 1, -48),
+    BackgroundColor3 = Colors.Button,
+    Text = "[Waiting for activity...]",
+    TextColor3 = Colors.White,
+    Font = Enum.Font.Code,
+    TextSize = 11,
+    TextWrapped = true,
+    TextXAlignment = Enum.TextXAlignment.Left,
+    TextYAlignment = Enum.TextYAlignment.Top
+}, LogsPage)
+
+AddCorner(LogsText, 9)
+AddBorder(LogsText)
+
+local ClearLogsButton = CreateAction(LogsPage, "Clear Logs", 0)
+ClearLogsButton.Position = UDim2.new(0, 0, 1, -40)
+
+ClearLogsButton.Activated:Connect(function()
+    LogsText.Text = ""
+end)
+
+-- =====================================================
+-- KEYBOARD SHORTCUTS
+-- =====================================================
+
+UserInputService.InputBegan:Connect(function(input, processed)
+    if processed then
+        return
+    end
+
+    if UserInputService:GetFocusedTextBox() then
+        return
+    end
+
+    if input.KeyCode == Enum.KeyCode.Q then
+        AutoBuyToggle.SetState(not AutoBuyToggle.GetState())
+
+    elseif input.KeyCode == Enum.KeyCode.E then
+        AnchoredToggle.SetState(not AnchoredToggle.GetState())
+    end
+end)
+
+-- =====================================================
+-- LOCK BUTTON
+-- =====================================================
+
+local locked = false
+
+LockButton.Activated:Connect(function()
+    locked = not locked
+    LockButton.Text = locked and "🔒" or "🔓"
+    AddLog(locked and "Interface locked" or "Interface unlocked")
+end)
+
+-- =====================================================
+-- MINIMIZE AND RESTORE
+-- =====================================================
+
+local minimized = false
+local fullSize = UDim2.fromOffset(300, 350)
+local smallSize = UDim2.fromOffset(210, 55)
+
+MinimizeButton.Activated:Connect(function()
+    minimized = not minimized
+
+    if minimized then
+        Main.Size = smallSize
+        Tabs.Visible = false
+
+        for _, page in pairs(Pages) do
+            page.Visible = false
+        end
+
+        MinimizeButton.Text = "+"
+    else
+        Main.Size = fullSize
+        Tabs.Visible = true
+        MinimizeButton.Text = "−"
+        ShowPage("Main")
+    end
+end)
+
+-- =====================================================
+-- DRAG WINDOW
+-- =====================================================
+
+local dragging = false
+local dragStart
+local startPosition
+
+Header.InputBegan:Connect(function(input)
+    if locked then
+        return
+    end
+
+    if input.UserInputType == Enum.UserInputType.MouseButton1
+        or input.UserInputType == Enum.UserInputType.Touch then
+
+        dragging = true
+        dragStart = input.Position
+        startPosition = Main.Position
+    end
+end)
+
+UserInputService.InputChanged:Connect(function(input)
+    if dragging and not locked then
+        if input.UserInputType == Enum.UserInputType.MouseMovement
+            or input.UserInputType == Enum.UserInputType.Touch then
+
+            local delta = input.Position - dragStart
+
+            Main.Position = UDim2.new(
+                startPosition.X.Scale,
+                startPosition.X.Offset + delta.X,
+                startPosition.Y.Scale,
+                startPosition.Y.Offset + delta.Y
+            )
+        end
+    end
+end)
+
+UserInputService.InputEnded:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1
+        or input.UserInputType == Enum.UserInputType.Touch then
+
+        dragging = false
+    end
+end)
+
+ShowPage("Main")
+AddLog("Ghost Sniper interface loaded")
